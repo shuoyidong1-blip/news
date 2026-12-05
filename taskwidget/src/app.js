@@ -15,6 +15,7 @@ if (tasks.some((t) => !t.id)) {
   save("tasks", tasks);
 }
 let cfg = Object.assign({ mode: "top", opacity: 85, fontsize: 14, buddy: true, freq: "normal", pulse: true, buddyImg: null }, load("cfg", {}));
+if (!cfg.buddyWhere) cfg.buddyWhere = cfg.buddy === false ? "off" : "desktop";
 
 async function applyMode() {
   try {
@@ -85,6 +86,9 @@ function render() {
     cb.onchange = () => { t.done = cb.checked; commit(); if (t.done) cheer(); };
     const span = document.createElement("span");
     span.className = "t"; span.textContent = t.text;
+    if (t.memo) { const m = document.createElement("span"); m.className = "m"; m.textContent = " 📝"; span.append(m); }
+    li.onmouseenter = () => hoverCard(t, li);
+    li.onmouseleave = hideCardSoon;
     span.ondblclick = () => {
       const inp = document.createElement("input");
       inp.className = "edit"; inp.value = t.text;
@@ -109,6 +113,61 @@ function render() {
 }
 function commit() { save("tasks", tasks); render(); }
 
+// ---- メモ・背景のホバーカード ----
+let cardShowTimer, cardHideTimer, cardTask = null, cardEditing = false;
+function hoverCard(t, li) {
+  clearTimeout(cardHideTimer); clearTimeout(cardShowTimer);
+  if (cardEditing || document.querySelector("li.drag, .edit")) return;
+  if (cardTask === t && !$("card").hidden) return;
+  cardShowTimer = setTimeout(() => showCard(t, li), 400);
+}
+function hideCardSoon() {
+  clearTimeout(cardShowTimer);
+  if (cardEditing) return;
+  cardHideTimer = setTimeout(() => { $("card").hidden = true; cardTask = null; }, 250);
+}
+function showCard(t, li) {
+  const c = $("card");
+  cardTask = t;
+  c.replaceChildren();
+  const h = document.createElement("div"); h.className = "ch"; h.textContent = t.text;
+  const b = document.createElement("div");
+  if (t.memo) { b.className = "cm"; b.textContent = t.memo; } else { b.className = "cm ph"; b.textContent = "＋ メモ・背景を追加(クリックで書けます)"; }
+  const hint = document.createElement("div"); hint.className = "chint"; hint.textContent = t.memo ? "クリックで編集" : "";
+  c.append(h, b, hint);
+  c.hidden = false;
+  placeCard(li);
+}
+function placeCard(li) {
+  const c = $("card"), app = $("app").getBoundingClientRect(), r = li.getBoundingClientRect();
+  let top = r.bottom - app.top + 2;
+  if (top + c.offsetHeight > app.height - 6) top = r.top - app.top - c.offsetHeight - 2;
+  c.style.top = Math.max(28, top) + "px";
+}
+function editCard() {
+  if (cardEditing || !cardTask) return;
+  const t = cardTask, c = $("card"), b = c.querySelector(".cm");
+  cardEditing = true;
+  const ta = document.createElement("textarea");
+  ta.className = "cedit"; ta.value = t.memo || ""; ta.placeholder = "背景・目的・注意点など(Ctrl+Enterで保存 / Escで取消)";
+  b.replaceWith(ta); c.querySelector(".chint").textContent = "外をクリックで保存";
+  ta.focus();
+  const finish = (ok) => {
+    if (!cardEditing) return;
+    cardEditing = false;
+    if (ok) { t.memo = ta.value.replace(/\s+$/, ""); commit(); }
+    c.hidden = true; cardTask = null;
+  };
+  ta.onkeydown = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); finish(false); }
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); finish(true); }
+  };
+  ta.onblur = () => finish(true);
+}
+$("card").onmouseenter = () => clearTimeout(cardHideTimer);
+$("card").onmouseleave = hideCardSoon;
+$("card").onclick = editCard;
+
 // ---- キャラ & たまに揺らす(慣れ対策) ----
 const MIN = 60000;
 const SPEAK = { low: [8, 15], normal: [3, 7], high: [1.5, 4] };
@@ -131,10 +190,18 @@ function catSvg(st) {
   return `<svg viewBox="0 0 64 64" width="46" height="46"><path d="M9 28L12 5l15 12zM55 28L52 5 37 17z" fill="#f2a95a"/><ellipse cx="32" cy="37" rx="23" ry="21" fill="#f8c98a"/>${eyes}<path d="M30 37l2 2 2-2z" fill="#e88"/>${mouth}<path d="M5 38h11M5 44l10-3M59 38H48M59 44l-10-3" stroke="#b98" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 }
 function renderBuddy() {
-  $("buddy").hidden = !cfg.buddy;
+  $("buddy").hidden = cfg.buddyWhere !== "widget";
   $("char").innerHTML = cfg.buddyImg ? `<img src="${cfg.buddyImg}" width="46" height="46" style="object-fit:contain">` : catSvg(state);
 }
-function say(text, st, ms = 8000) {
+const resting = () => Number(localStorage.getItem("catRestUntil") || 0) > Date.now();
+async function say(text, st, ms = 8000) {
+  if (cfg.buddyWhere === "desktop") {
+    // デスクトップの猫へ: ウィジェットの中心(画面座標)まで走ってきて話す
+    let x = null;
+    try { const p = await win.outerPosition(), z = await win.outerSize(); x = p.x + z.width / 2; } catch {}
+    save("catMsg", { text, mood: st, ms, x, t: Date.now() });
+    return;
+  }
   state = st; renderBuddy();
   const c = $("char"), b = $("bubble");
   c.classList.remove("hop"); void c.offsetWidth; c.classList.add("hop");
@@ -144,7 +211,7 @@ function say(text, st, ms = 8000) {
 }
 function topTask() { return tasks.find((t) => !t.done); }
 function speak() {
-  if (!cfg.buddy) return;
+  if (cfg.buddyWhere === "off" || (cfg.buddyWhere === "desktop" && resting())) return;
   const t = topTask();
   if (!t) { say(pick(["タスクが空っぽだよ。次は何する?", "全部おわってる!えらい!", "ひと息ついてね☕"]), "happy"); return; }
   const ts = load("topSince", null);
@@ -154,7 +221,7 @@ function speak() {
   pulseTop();
 }
 function cheer() {
-  if (!cfg.buddy) return;
+  if (cfg.buddyWhere === "off" || (cfg.buddyWhere === "desktop" && resting())) return;
   if (!topTask()) say(pick(["ぜんぶ終わった!お疲れさま🎉", "完璧!ゆっくり休んでね"]), "happy");
   else say(pick(["やったね!", "いいぞ!", "ナイス!", "ひとつ前進!"]), "happy", 5000);
 }
@@ -170,7 +237,7 @@ function trackTop() {
 }
 function schedule() {
   clearTimeout(speakTimer); clearTimeout(pulseTimer);
-  if (cfg.buddy) speakTimer = setTimeout(() => { speak(); schedule(); }, rand(SPEAK[cfg.freq]));
+  if (cfg.buddyWhere !== "off") speakTimer = setTimeout(() => { speak(); schedule(); }, rand(SPEAK[cfg.freq]));
   if (cfg.pulse) pulseTimer = setTimeout(() => { pulseTop(); schedule(); }, rand(PULSE[cfg.freq]));
 }
 
@@ -185,7 +252,24 @@ $("quit").onclick = async () => {
   try { for (const w of await T.webviewWindow.getAllWebviewWindows()) if (w.label !== win.label) await w.close(); } catch {}
   win.close();
 };
-window.addEventListener("storage", (e) => { if (e.key === "flows" && !document.querySelector(".edit")) render(); });
+window.addEventListener("storage", (e) => {
+  if (e.key === "flows" && !document.querySelector(".edit") && !cardEditing) render();
+  if (e.key === "catPoke") speak();
+});
+
+// デスクトップの猫ウィンドウ(画面下端の透明な帯)を出し入れする
+async function ensureCat() {
+  if (!T.webviewWindow) return;
+  const W = T.webviewWindow.WebviewWindow;
+  try {
+    const ex = await W.getByLabel("cat");
+    if (cfg.buddyWhere === "desktop" && !ex) {
+      const w = new W("cat", { url: "cat.html", title: "TaskWidget Cat", transparent: true, decorations: false, alwaysOnTop: true,
+        skipTaskbar: true, resizable: false, shadow: false, focus: false, visible: false, width: 400, height: 190 });
+      w.once("tauri://error", (e) => console.error(e));
+    } else if (cfg.buddyWhere !== "desktop" && ex) await ex.close();
+  } catch (e) { console.error(e); }
+}
 $("gear").onclick = () => { $("settings").hidden = !$("settings").hidden; };
 
 $("mode").value = cfg.mode;
@@ -214,10 +298,10 @@ if (T.event) {
   win.onFocusChanged(({ payload: focused }) => { if (!focused) applyMode(); });
 }
 
-$("buddyOn").checked = cfg.buddy;
+$("buddyWhere").value = cfg.buddyWhere;
 $("pulseOn").checked = cfg.pulse;
 $("freq").value = cfg.freq;
-$("buddyOn").onchange = (e) => { cfg.buddy = e.target.checked; save("cfg", cfg); renderBuddy(); schedule(); };
+$("buddyWhere").onchange = (e) => { cfg.buddyWhere = e.target.value; save("cfg", cfg); renderBuddy(); schedule(); ensureCat(); };
 $("pulseOn").onchange = (e) => { cfg.pulse = e.target.checked; save("cfg", cfg); schedule(); };
 $("freq").onchange = (e) => { cfg.freq = e.target.value; save("cfg", cfg); schedule(); };
 $("char").onclick = speak;
@@ -241,4 +325,4 @@ $("imgFile").onchange = (e) => {
   rd.readAsDataURL(f);
 };
 
-applyStyle(); applyMode(); render(); renderBuddy(); schedule();
+applyStyle(); applyMode(); render(); renderBuddy(); schedule(); ensureCat();

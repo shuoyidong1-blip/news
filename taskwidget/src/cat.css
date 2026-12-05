@@ -1,0 +1,112 @@
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none;
+  font: 13px/1.4 "Yu Gothic UI", "Meiryo UI", "Segoe UI", sans-serif; }
+.cat { position: absolute; left: 0; bottom: 0; width: 100px; height: 80px; cursor: grab; will-change: transform; }
+.cat.held { cursor: grabbing; }
+.flip { width: 100%; height: 100%; transition: transform .15s; }
+.cat.left .flip { transform: scaleX(-1); }
+#art, #custom { display: block; width: 100px; height: 80px; overflow: visible; }
+#custom { object-fit: contain; }
+.custom #art { display: none; }
+
+/* パーツ */
+.body, .skin, .ear, .leg { fill: #f8c98a; }
+.ear { fill: #f2a95a; }
+.leg.far { fill: #e9b06d; }
+.eyes, .brows { fill: #333; stroke: #333; stroke-width: 0; }
+.eyes.closed path, .eyes.happy path, .brows path { fill: none; stroke: #333; stroke-width: 2; stroke-linecap: round; }
+.eyes.closed, .eyes.happy, .brows, .zzz, .heart, .sweat { display: none; }
+.leg, .legs, .ear, .mouth { transform-box: fill-box; }
+.leg { transform-origin: 50% 8%; }
+.legs { transform-origin: 50% 100%; transition: transform .25s; }
+.ear.el { transform-origin: 100% 100%; } .ear.er { transform-origin: 0 100%; }
+.ear { transition: transform .3s; }
+.body { transform-origin: 30px 62px; transition: transform .3s; }
+.head { transform-origin: 66px 50px; transition: transform .3s; }
+.tail { transform-origin: 24px 52px; animation: wag 2.4s ease-in-out infinite; }
+.mouth { transform-origin: 50% 0; }
+.zzz { font-size: 13px; fill: #7a8aa8; font-weight: 700; }
+.heart { font-size: 14px; fill: #f0607a; }
+.sweat { font-size: 10px; }
+
+/* 歩く・走る */
+.walk .l1, .walk .l3, .run .l1, .run .l3 { animation: legA .5s linear infinite; }
+.walk .l2, .walk .l4, .run .l2, .run .l4 { animation: legB .5s linear infinite; }
+.run .leg { animation-duration: .22s !important; }
+.walk .body, .walk .head { animation: bob .25s ease-in-out infinite alternate; }
+.run .body, .run .head { animation: bob .11s ease-in-out infinite alternate; }
+.run .ear { transform: rotate(-12deg); }
+/* 座る */
+.sit .back, .talk .back, .pet .back, .sad .back { transform: scaleY(.45); }
+.sit .body, .talk .body, .pet .body, .sad .body { transform: rotate(-14deg); }
+.sit .head, .talk .head, .pet .head { transform: translate(-3px, -4px); }
+/* 話す */
+.talk .mouth { animation: talk .28s ease-in-out infinite alternate; }
+/* 寝る */
+.sleep .legs { transform: scaleY(.12); }
+.sleep .body { transform: translateY(8px) scaleY(.9); }
+.sleep .head { transform: translate(-4px, 15px) rotate(8deg); }
+.sleep .tail { animation: none; transform: translate(4px, 14px) rotate(-75deg); }
+.sleep .eyes.open { display: none; } .sleep .eyes.closed { display: inline; }
+.sleep .zzz { display: inline; animation: zzz 2.2s ease-in-out infinite; }
+/* 毛づくろい */
+.groom .back { transform: scaleY(.45); }
+.groom .body { transform: rotate(-14deg); }
+.groom .head { animation: groom .5s ease-in-out infinite alternate; }
+.groom .l4 { transform: rotate(-75deg); }
+.groom .eyes.open { display: none; } .groom .eyes.closed { display: inline; }
+/* 伸び */
+.stretch .body { animation: stretchB 2.4s ease-in-out; }
+.stretch .head { animation: stretchH 2.4s ease-in-out; }
+.stretch .front { animation: stretchF 2.4s ease-in-out; }
+.stretch .eyes.open { display: none; } .stretch .eyes.closed { display: inline; }
+/* 喜ぶ */
+.happy .flip, .pet .flip { }
+.happy #art, .happy #custom { animation: jump .5s ease-out 3; }
+.happy .eyes.open, .pet .eyes.open { display: none; }
+.happy .eyes.happy, .pet .eyes.happy { display: inline; }
+.happy .tail, .pet .tail { animation-duration: .35s; }
+.pet .heart { display: inline; animation: heart 1.6s ease-out infinite; }
+/* しょんぼり */
+.sad .ear.el { transform: rotate(-35deg); } .sad .ear.er { transform: rotate(35deg); }
+.sad .brows, .sad .sweat { display: inline; }
+.sad .head { transform: translate(-3px, 2px) rotate(6deg); }
+.sad .tail { animation: none; transform: rotate(-50deg) translate(2px, 8px); }
+/* つままれる・落ちる */
+.held #art, .held #custom { animation: dangle .9s ease-in-out infinite alternate; transform-origin: 50% 0; }
+.held .leg { animation: legA .6s ease-in-out infinite; }
+.held .eyes.open { display: none; } .held .eyes.closed { display: inline; }
+.land #art, .land #custom { animation: squash .35s ease-out; transform-origin: 50% 100%; }
+/* まばたき */
+.blink .eyes.open { display: none !important; } .blink .eyes.closed { display: inline; }
+/* 差し替え画像の簡易アニメ */
+.custom.walk #custom, .custom.run #custom { animation: bobImg .25s ease-in-out infinite alternate; }
+
+@keyframes legA { 0%, 100% { transform: rotate(28deg); } 50% { transform: rotate(-28deg); } }
+@keyframes legB { 0%, 100% { transform: rotate(-28deg); } 50% { transform: rotate(28deg); } }
+@keyframes bob { from { translate: 0 0; } to { translate: 0 -1.5px; } }
+@keyframes bobImg { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@keyframes wag { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(12deg); } }
+@keyframes talk { from { transform: scaleY(.5); } to { transform: scaleY(1.6); } }
+@keyframes zzz { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+@keyframes heart { 0% { opacity: 0; transform: translate(0, 4px) scale(.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -14px) scale(1.2); } }
+@keyframes groom { from { transform: translate(-3px, -4px) rotate(0); } to { transform: translate(-1px, 2px) rotate(16deg); } }
+@keyframes stretchB { 0%, 100% { transform: none; } 40%, 70% { transform: translate(4px, 4px) scaleX(1.12); } }
+@keyframes stretchH { 0%, 100% { transform: none; } 40%, 70% { transform: translate(8px, 10px) rotate(-6deg); } }
+@keyframes stretchF { 0%, 100% { transform: none; } 40%, 70% { transform: translateX(8px) scaleY(.6); } }
+@keyframes jump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-20px); } }
+@keyframes dangle { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@keyframes squash { 0% { transform: scale(1.15, .8); } 60% { transform: scale(.95, 1.06); } 100% { transform: none; } }
+
+/* 吹き出し・メニュー */
+#bubble { position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%); }
+#menu { position: absolute; bottom: 4px; left: 100%; }
+#menu.toLeft { left: auto; right: 100%; }
+#bubble { width: max-content; max-width: 230px; padding: 7px 11px; border-radius: 12px; background: #fffaf0; color: #4a4540;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .25); word-break: break-all; animation: pop .25s ease-out; }
+#bubble::after { content: ""; position: absolute; left: var(--tail, 50%); bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fffaf0; }
+#bubble[hidden], #menu[hidden] { display: none; }
+#menu { display: flex; flex-direction: column; gap: 2px; padding: 5px; background: #fffaf0; border-radius: 10px; box-shadow: 0 3px 10px rgba(0, 0, 0, .25); }
+#menu button { font: inherit; border: 0; background: none; color: #4a4540; padding: 4px 12px; border-radius: 6px; cursor: pointer; text-align: left; white-space: nowrap; }
+#menu button:hover { background: #fdeccd; }
+@keyframes pop { from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(.9); } to { opacity: 1; transform: translateX(-50%); } }
+#custom[hidden] { display: none; }
