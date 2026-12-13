@@ -1,4 +1,4 @@
-name: Daily Digital News to Slack
+name: Daily Digital News to LINE
 
 on:
   schedule:
@@ -26,7 +26,12 @@ jobs:
 
       - name: Run news bot
         env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          NOTIFY_PLATFORM: line
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+          # Slack に戻す場合は NOTIFY_PLATFORM を slack に変更し、
+          # SLACK_WEBHOOK_URL シークレットを設定してください。
+          # SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: python main.py
 
       - name: Persist last run state
